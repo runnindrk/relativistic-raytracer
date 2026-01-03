@@ -258,9 +258,37 @@ int main()
     memset(h_pixels_init, 0, numPoints * sizeof(Pixel));
     cudaMemcpy(d_pixels_init, h_pixels_init, numPoints * sizeof(Pixel), cudaMemcpyHostToDevice);
 
+    /* ------------------------------------------------------------------------------------------------------------- */
+    /* Launch ray tracing kernel */
+    
     /* NOTE: remember to cudaFree(d_pixels) after the kernel has finished executing */
     printf("Running ray tracing kernel ...\n");
-    RayTracingKernel<<<8192, 512>>>(d_pixels_init, d_pixels);
+
+    /* The product must not exceed 1024 threads */
+    const int threadsPerBlock_x = 32;
+    const int threadsPerBlock_y = 16;
+
+    /* total number of blocks needed to cover numPoints */
+    size_t blocksNeeded_x = (CAMERA_HORIZONTAL_PIXELS + threadsPerBlock_x - 1) / threadsPerBlock_x;
+    size_t blocksNeeded_y = (CAMERA_VERTICAL_PIXELS + threadsPerBlock_y - 1) / threadsPerBlock_y;
+
+    /* align to nearest (round-up) multiple of 32 */
+    auto align32 = [](size_t v) 
+    {
+        return ((v + 31) / 32) * 32;
+    };
+    
+    blocksNeeded_x = align32(blocksNeeded_x);
+    blocksNeeded_y = align32(blocksNeeded_y);
+
+    dim3 grid(blocksNeeded_x, blocksNeeded_y);
+    dim3 block(threadsPerBlock_x, threadsPerBlock_y);
+
+    /* Launch kernel with a 2D grid */
+    RayTracingKernel<<<grid, block>>>(d_pixels_init, d_pixels);
+
+    /* ------------------------------------------------------------------------------------------------------------- */
+    /* Post kernel code */
 
     /* wait for kernel to finish */
     err = cudaDeviceSynchronize();

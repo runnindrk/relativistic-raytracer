@@ -348,16 +348,14 @@ __global__ void RayTracingKernel(Pixel* d_pixels_init, Pixel* d_pixels)
      * 
      */
 
-    /* RK4 Parameters */
+    /* RK4 Init Parameters */
     double initialState[8] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     double endState[8] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     double stepSize = 0.01;
 
-    int tid = blockIdx.x * blockDim.x + threadIdx.x;
-    int pixelIndex = tid;
-
-    int x = tid % CAMERA_HORIZONTAL_PIXELS;
-    int y = tid / CAMERA_HORIZONTAL_PIXELS;
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    int pixelIndex = y * CAMERA_HORIZONTAL_PIXELS + x;
 
     if (x < CAMERA_HORIZONTAL_PIXELS && y < CAMERA_VERTICAL_PIXELS)
     {
@@ -389,6 +387,7 @@ __global__ void RayTracingKernel(Pixel* d_pixels_init, Pixel* d_pixels)
     }
 
     x += gridDim.x * blockDim.x;
+    y += gridDim.y * blockDim.y;
 }
 
 /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
