@@ -1,0 +1,19 @@
+{
+    "version": "0.0.1",
+    "configurations": [
+
+        {
+            "name": "CUDA C++: Launch",
+            "type": "cuda-gdb",
+            "request": "launch",
+            "program": "${workspaceFolder}/bin/main",
+            "cwd": "${workspaceFolder}",
+            "stopAtEntry": true
+        },
+        {
+            "name": "CUDA C++: Attach",
+            "type": "cuda-gdb",
+            "request": "attach"
+        }
+    ]
+}
