@@ -2,7 +2,7 @@
 //
 // Copyright (c) 2026 runnindrk
 // This file is part of a fun project.
-// 
+//
 // ================================================================================================================= //
 
 #ifndef BACKGROUND_CU
@@ -26,19 +26,19 @@
 /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
 /* Background */
 
-uint32_t* ReadBackground() 
+uint32_t* ReadBackground()
 {
     uint32_t  width = 0;
     uint32_t  height = 0;
     uint32_t* raster = nullptr;
 
     TIFF* tif = TIFFOpen("images/eso0932a.tif", "r");
-    if (!tif) 
+    if (!tif)
     {
         printf("Could not open TIFF file.\n");
         return raster;
     }
-    
+
     TIFFGetField(tif, TIFFTAG_IMAGEWIDTH, &width);
     TIFFGetField(tif, TIFFTAG_IMAGELENGTH, &height);
 
@@ -46,14 +46,14 @@ uint32_t* ReadBackground()
     printf("Background size: %u x %u = %llu pixels\n", width, height, pixels);
 
     raster = (uint32_t*) _TIFFmalloc(width * height * sizeof(uint32_t));
-    if (!raster) 
+    if (!raster)
     {
         printf("Could not allocate memory.\n");
         TIFFClose(tif);
         return raster;
     }
 
-    if (!TIFFReadRGBAImage(tif, width, height, raster, 0)) 
+    if (!TIFFReadRGBAImage(tif, width, height, raster, 0))
     {
         printf("Failed to read TIFF image.\n");
         _TIFFfree(raster);

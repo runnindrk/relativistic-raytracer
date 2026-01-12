@@ -2,7 +2,7 @@
 //
 // Copyright (c) 2026 runnindrk
 // This file is part of a fun project.
-// 
+//
 // ================================================================================================================= //
 
 #ifndef INTEGRATOR_CU
@@ -13,38 +13,14 @@
 
 /* Standard includes */
 
-#include <stdio.h>
 #include <cuda.h>
 
 /* Local includes */
 
-#include "background.cu"
 #include "camera.cu"
-#include "metric.cu"
+#include "structures.cu"
 #include "christoffel_symbols.cu"
 #include "tetrad.cu"
-
-/* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
-/* Defines */
-
-#define M_PI 3.14159265358979323846
-
-/* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
-/* Structs */
-
-struct Pixel 
-{ 
-    int x;
-    int y;
-    double x0;
-    double x1;
-    double x2;
-    double x3;
-    double x4;
-    double x5;
-    double x6;
-    double x7; 
-};
 
 /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
 /* Helper functions */
@@ -53,7 +29,7 @@ __device__ __forceinline__ void ConvertPixelToInitialState(int x, int y, int wid
 {
     /*
      * Convert pixel coordinates (x, y) to ray direction (x, y, z) in local frame.
-     * 
+     *
      */
 
     double p_y = x / (double)CAMERA_HORIZONTAL_PIXELS;
@@ -61,7 +37,7 @@ __device__ __forceinline__ void ConvertPixelToInitialState(int x, int y, int wid
 
     double y_screen = 2.0 * p_y - 1;
     double z_screen = 2.0 * p_z - 1;
-    
+
     // double y_cam = y_screen * tan((double)CAMERA_HORIZONTAL_FOV_DEG / 2.0);
     // double z_cam = z_screen * tan((double)CAMERA_VERTICAL_FOV_DEG / 2.0);
     double y_cam = y_screen * CAMERA_ASPECT_RATIO;
@@ -86,7 +62,7 @@ __device__ __forceinline__ void x0_ComponentFunction(double (&state)[8], double 
     /*
      * Geodesic equation for time component
      * d^2x^0 / ds^2 + Gamma^0_{ab} * (dx^a/ds) * (dx^b/ds) = 0
-     * 
+     *
      * For RK4 integration, this means two first-order ODEs:
      * dx^mu/ds = v^mu
      * dv^0/ds + Gamma^0_{ab} * (v^a) * (v^b) = 0
@@ -140,7 +116,7 @@ __device__ __forceinline__ void x1_ComponentFunction(double (&state)[8], double 
         CHRISTOFFEL_1_3_1(state[0], state[1], state[2], state[3]) * state[7] * state[5] +
         CHRISTOFFEL_1_3_2(state[0], state[1], state[2], state[3]) * state[7] * state[6] +
         CHRISTOFFEL_1_3_3(state[0], state[1], state[2], state[3]) * state[7] * state[7]
-    );  
+    );
 }
 
 __device__ __forceinline__ void x2_ComponentFunction(double (&state)[8], double &result)
@@ -216,25 +192,25 @@ __device__ void IntegrateGeodesic(double (&initialState)[8], double (&endState)[
     double state[8] = {0};
     double tempState[8] = {0};
 
-    double k1[8] = {0}; 
-    double k2[8] = {0}; 
-    double k3[8] = {0}; 
+    double k1[8] = {0};
+    double k2[8] = {0};
+    double k3[8] = {0};
     double k4[8] = {0};
-    
+
     /* ------------------------------------------------------------------------------------------------------------- */
 
     /* Copy initial state */
-    for (int i = 0; i < 8; ++i) 
+    for (int i = 0; i < 8; ++i)
     {
         state[i] = initialState[i];
     }
 
     /* ------------------------------------------------------------------------------------------------------------- */
     /* RK4 loop */
-    
+
     /* Placeholder condition for demonstration (Swarzschild metric) */
     // while (state[1] > 1.0 && state[1] < 10.0)
-    
+
     /* Placeholder condition for demonstration (Minkowski metric) */
     while (sqrt(state[1] * state[1] + state[2] * state[2] + state[3] * state[3]) >= 1.1 &&
            sqrt(state[1] * state[1] + state[2] * state[2] + state[3] * state[3]) <= 25.0)
@@ -267,7 +243,7 @@ __device__ void IntegrateGeodesic(double (&initialState)[8], double (&endState)[
         /* --------------------------------------------------------------------------------------------------------- */
         /* Compute k2 */
 
-        for (int i = 0; i < 8; ++i) 
+        for (int i = 0; i < 8; ++i)
         {
             tempState[i] = state[i] + 0.5 * stepSize * k1[i];
         }
@@ -315,7 +291,7 @@ __device__ void IntegrateGeodesic(double (&initialState)[8], double (&endState)[
         {
             k4[i] = tempState[i + 4];
         }
-        
+
         x0_ComponentFunction(tempState, k4[4]);
         x1_ComponentFunction(tempState, k4[5]);
         x2_ComponentFunction(tempState, k4[6]);
@@ -324,7 +300,7 @@ __device__ void IntegrateGeodesic(double (&initialState)[8], double (&endState)[
         /* --------------------------------------------------------------------------------------------------------- */
         /* Update state */
 
-        for (int i = 0; i < 8; ++i) 
+        for (int i = 0; i < 8; ++i)
         {
             state[i] += (stepSize / 6.0) * (k1[i] + 2.0*k2[i] + 2.0*k3[i] + k4[i]);
         }
@@ -340,12 +316,12 @@ __device__ void IntegrateGeodesic(double (&initialState)[8], double (&endState)[
 /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
 /* Parallel Ray Tracing */
 
-__global__ void RayTracingKernel(Pixel* d_pixels_init, Pixel* d_pixels) 
+__global__ void RayTracingKernel(Pixel* d_pixels_init, Pixel* d_pixels)
 {
     /*
      * Now comes the tricky part: for each pixel, we need to set up the initial conditions for the geodesic.
      * The camera will be statically located at position (t = 0, x = 5, y = 0, z = 0) pointed towards the origin.
-     * 
+     *
      */
 
     /* RK4 Init Parameters */
